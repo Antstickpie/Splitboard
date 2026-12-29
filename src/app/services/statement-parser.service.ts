@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import * as XLSX from 'xlsx';
 import { TransactionService } from './transaction.service';
 import { Transaction, SplitType, BankConfig, ParsedStatementResult } from '../models';
+import { matchesRuleKeyword } from '../utils/rule-matcher';
 
 export type { ParsedStatementResult };
 
@@ -1118,8 +1119,7 @@ export class StatementParserService {
       const ruleBank = (rule.bank || 'All').toLowerCase();
       const matchesBank = ruleBank === 'all' || !bankLower || bankLower.includes(ruleBank) || ruleBank.includes(bankLower);
       if (matchesBank && rule.keyword) {
-        const kw = rule.keyword.toLowerCase().trim();
-        if (rawLower.includes(kw) || normDesc.includes(kw)) {
+        if (matchesRuleKeyword([rawLower, normDesc], rule.keyword)) {
           return {
             group: rule.categoryGroup,
             item: rule.categoryItem,

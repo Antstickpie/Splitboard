@@ -6,6 +6,7 @@ import { StatementParserService, ParsedStatementResult } from '../../services/st
 import { Transaction, SplitType, ImportDraft, CategoryRule, StatementBatchSnapshot } from '../../models';
 import { CategorySelectComponent } from '../category-select/category-select';
 import { CategorySplitModalComponent } from '../category-split-modal/category-split-modal';
+import { findMatchedRuleKeyword } from '../../utils/rule-matcher';
 
 export interface TransactionGroup {
   id: string;
@@ -564,23 +565,24 @@ export class ImportComponent {
     if (!desc) return null;
     const txBank = (tx.bank || '').toLowerCase();
 
-    const matchingCatRules = this.service.rules().filter((r) => {
-      const rKw = (r.keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
-      if (!rKw || rKw.length < 2) return false;
-      const ruleBank = (r.bank || 'All').toLowerCase();
-      const matchesBank = ruleBank === 'all' || !txBank || txBank.includes(ruleBank) || ruleBank.includes(txBank);
-      const matchesKeyword = desc.includes(rKw);
-      return matchesBank && matchesKeyword;
-    });
+    const matchingCatRules = this.service.rules()
+      .map((r) => {
+        const ruleBank = (r.bank || 'All').toLowerCase();
+        const matchesBank = ruleBank === 'all' || !txBank || txBank.includes(ruleBank) || ruleBank.includes(txBank);
+        if (!matchesBank) return null;
+        const matchedKw = findMatchedRuleKeyword(desc, r.keyword, 2);
+        return matchedKw ? { rule: r, matchedLen: matchedKw.length } : null;
+      })
+      .filter((entry): entry is { rule: CategoryRule; matchedLen: number } => entry !== null);
 
     if (matchingCatRules.length > 0) {
       matchingCatRules.sort((a, b) => {
-        const aBankSpecific = a.bank && a.bank.toLowerCase() !== 'all' ? 1 : 0;
-        const bBankSpecific = b.bank && b.bank.toLowerCase() !== 'all' ? 1 : 0;
+        const aBankSpecific = a.rule.bank && a.rule.bank.toLowerCase() !== 'all' ? 1 : 0;
+        const bBankSpecific = b.rule.bank && b.rule.bank.toLowerCase() !== 'all' ? 1 : 0;
         if (aBankSpecific !== bBankSpecific) return bBankSpecific - aBankSpecific;
-        return (b.keyword || '').length - (a.keyword || '').length;
+        return b.matchedLen - a.matchedLen;
       });
-      return { type: 'category', rule: matchingCatRules[0] };
+      return { type: 'category', rule: matchingCatRules[0].rule };
     }
     return null;
   }
@@ -594,23 +596,24 @@ export class ImportComponent {
     const txBank = (tx.bank || '').toLowerCase();
 
     // 2. Check Exclude Rules
-    const matchingExcludeRules = this.service.excludeRules().filter((r) => {
-      const rKw = (r.keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
-      if (!rKw || rKw.length < 2) return false;
-      const ruleBank = (r.bank || 'All').toLowerCase();
-      const matchesBank = ruleBank === 'all' || !txBank || txBank.includes(ruleBank) || ruleBank.includes(txBank);
-      const matchesKeyword = desc.includes(rKw);
-      return matchesBank && matchesKeyword;
-    });
+    const matchingExcludeRules = this.service.excludeRules()
+      .map((r) => {
+        const ruleBank = (r.bank || 'All').toLowerCase();
+        const matchesBank = ruleBank === 'all' || !txBank || txBank.includes(ruleBank) || ruleBank.includes(txBank);
+        if (!matchesBank) return null;
+        const matchedKw = findMatchedRuleKeyword(desc, r.keyword, 2);
+        return matchedKw ? { rule: r, matchedLen: matchedKw.length } : null;
+      })
+      .filter((entry): entry is { rule: any; matchedLen: number } => entry !== null);
 
     if (matchingExcludeRules.length > 0) {
       matchingExcludeRules.sort((a, b) => {
-        const aBankSpecific = a.bank && a.bank.toLowerCase() !== 'all' ? 1 : 0;
-        const bBankSpecific = b.bank && b.bank.toLowerCase() !== 'all' ? 1 : 0;
+        const aBankSpecific = a.rule.bank && a.rule.bank.toLowerCase() !== 'all' ? 1 : 0;
+        const bBankSpecific = b.rule.bank && b.rule.bank.toLowerCase() !== 'all' ? 1 : 0;
         if (aBankSpecific !== bBankSpecific) return bBankSpecific - aBankSpecific;
-        return (b.keyword || '').length - (a.keyword || '').length;
+        return b.matchedLen - a.matchedLen;
       });
-      return { type: 'exclude', rule: matchingExcludeRules[0] };
+      return { type: 'exclude', rule: matchingExcludeRules[0].rule };
     }
 
     return null;

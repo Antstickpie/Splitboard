@@ -17,6 +17,7 @@ import {
 } from '../models';
 import { DEFAULT_PERSONS, DEFAULT_BANKS, DEFAULT_CATEGORY_GROUPS, DEFAULT_RULES } from '../constants/default-data';
 import { StorageService } from './storage.service';
+import { matchesRuleKeyword, splitRuleKeywords } from '../utils/rule-matcher';
 
 declare const google: any;
 
@@ -1588,8 +1589,7 @@ export class TransactionService {
     return this.excludeRules().some((rule) => {
       const ruleBank = (rule.bank || 'All').toLowerCase();
       const matchesBank = ruleBank === 'all' || (lowerBank && (ruleBank === lowerBank || lowerBank.includes(ruleBank) || ruleBank.includes(lowerBank)));
-      const rawKw = (rule.keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
-      const matchesKeyword = Boolean(rawKw && lowerDesc.includes(rawKw));
+      const matchesKeyword = matchesRuleKeyword(lowerDesc, rule.keyword);
       return Boolean(matchesBank && matchesKeyword);
     });
   }
@@ -1599,8 +1599,7 @@ export class TransactionService {
     newRule: CategoryRule,
     targetTransactions: Transaction[]
   ): RuleTxDiffItem[] {
-    const rawKw = (newRule.keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
-    if (!rawKw) return [];
+    if (splitRuleKeywords(newRule.keyword).length === 0) return [];
 
     const ruleBank = (newRule.bank || 'All').toLowerCase();
     const oldNote = (oldRule?.defaultNote || '').trim();
@@ -1612,7 +1611,7 @@ export class TransactionService {
       const desc = (tx.description || '').toLowerCase();
       const txBank = (tx.bank || '').toLowerCase();
       const matchesBank = ruleBank === 'all' || !txBank || txBank.includes(ruleBank) || ruleBank.includes(txBank);
-      const matchesKeyword = desc.includes(rawKw);
+      const matchesKeyword = matchesRuleKeyword(desc, newRule.keyword);
 
       if (!matchesBank || !matchesKeyword) continue;
 

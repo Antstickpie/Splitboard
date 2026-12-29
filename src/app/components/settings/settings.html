@@ -449,11 +449,11 @@
           </div>
 
           <div style="flex: 1 1 180px;">
-            <label class="input-label" style="font-size: 0.7rem; margin-bottom: 0.2rem;">Keyword (contains)</label>
+            <label class="input-label" style="font-size: 0.7rem; margin-bottom: 0.2rem;">Keywords (comma-separated)</label>
             <input
               type="text"
               [(ngModel)]="newRuleKeyword"
-              placeholder="e.g. Netflix, Shell, DM..."
+              placeholder="e.g. rewe, edeka, lidl, aldi"
               class="person-input"
               style="width: 100%; height: 30px;">
           </div>
@@ -561,7 +561,11 @@
               *ngIf="editingRuleId() !== r.id"
               style="display: grid; grid-template-columns: 110px 1.4fr 1.2fr 1.2fr 95px 65px; align-items: center; padding: 0.45rem 0.8rem; border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
               <div><span class="badge badge-neutral">{{ (!r.bank || r.bank === 'All' || r.bank === 'all') ? 'All Banks' : r.bank }}</span></div>
-              <div><code style="color: var(--primary); font-weight: 600;">"{{ r.keyword }}"</code></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.28rem; align-items: center;">
+                <code
+                  *ngFor="let kw of getRuleKeywords(r.keyword)"
+                  style="color: var(--primary); font-weight: 600; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.18); border-radius: 4px; padding: 0.08rem 0.35rem; font-size: 0.76rem;">"{{ kw }}"</code>
+              </div>
               <div>
                 <span class="badge badge-warning">{{ r.categoryItem }}</span>
                 <span *ngIf="r.incomeNextMonth" class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); margin-left: 0.3rem;" title="Shift matching incomes to next month">📅 Next Month</span>
@@ -753,7 +757,11 @@
               *ngIf="editingExcludeRuleId() !== r.id"
               style="display: grid; grid-template-columns: 140px 1fr 70px; align-items: center; padding: 0.45rem 0.8rem; border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
               <div><span class="badge badge-neutral">{{ (!r.bank || r.bank === 'All' || r.bank === 'all') ? 'All Banks' : r.bank }}</span></div>
-              <div><code style="color: #f87171; font-weight: 600;">"{{ r.keyword }}"</code></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.28rem; align-items: center;">
+                <code
+                  *ngFor="let kw of getRuleKeywords(r.keyword)"
+                  style="color: #f87171; font-weight: 600; background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.2); border-radius: 4px; padding: 0.08rem 0.35rem; font-size: 0.76rem;">"{{ kw }}"</code>
+              </div>
               <div style="display: flex; justify-content: center; gap: 0.25rem;">
                 <button class="btn-icon-action" style="width: 24px; height: 24px; font-size: 0.75rem; background: rgba(255,255,255,0.06); border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer;" (click)="startEditExcludeRule(r)" title="Edit exclude rule">✏️</button>
                 <button class="btn-icon-remove" style="width: 24px; height: 24px; font-size: 0.7rem;" (click)="deleteExcludeRule(r.id)" title="Delete rule">✕</button>

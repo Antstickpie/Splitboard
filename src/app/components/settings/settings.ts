@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CategorySelectComponent } from '../category-select/category-select';
 import { TransactionService, ImportedBatch } from '../../services/transaction.service';
 import { BankConfig, CategoryRule, ExcludeRule, CategoryGroup, CategoryItem, Transaction, SplitType, EveryDollarPeriodCurrencyRule } from '../../models';
+import { findOverlappingRuleKeyword, getRuleKeywordDisplayList } from '../../utils/rule-matcher';
 
 export interface EveryDollarCategoryMapping {
   rawCategory: string;
@@ -465,14 +466,15 @@ export class SettingsComponent {
     return null;
   }
 
+  public getRuleKeywords(keyword?: string): string[] {
+    return getRuleKeywordDisplayList(keyword);
+  }
+
   public getExistingCategoryRuleWarning(keyword: string): { type: 'category' | 'exclude'; rule: any; message: string } | null {
     const raw = (keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
     if (!raw || raw.length < 2) return null;
 
-    const existingCat = this.service.rules().find((r) => {
-      const rKw = (r.keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
-      return rKw && (rKw === raw || rKw.includes(raw) || raw.includes(rKw));
-    });
+    const existingCat = this.service.rules().find((r) => !!findOverlappingRuleKeyword(keyword, r.keyword, 2));
     if (existingCat) {
       const b = (!existingCat.bank || existingCat.bank === 'All') ? 'All Banks' : existingCat.bank;
       return {
@@ -482,10 +484,7 @@ export class SettingsComponent {
       };
     }
 
-    const existingExclude = this.service.excludeRules().find((r) => {
-      const rKw = (r.keyword || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
-      return rKw && (rKw === raw || rKw.includes(raw) || raw.includes(rKw));
-    });
+    const existingExclude = this.service.excludeRules().find((r) => !!findOverlappingRuleKeyword(keyword, r.keyword, 2));
     if (existingExclude) {
       const b = (!existingExclude.bank || existingExclude.bank === 'All') ? 'All Banks' : existingExclude.bank;
       return {
