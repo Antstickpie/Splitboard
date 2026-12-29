@@ -86,6 +86,7 @@ export interface OwnerBatchesGroup {
   count: number;
   totalAmount: number;
   reviewCount: number;
+  latestDate: string;
   batches: ImportedBatch[];
 }
 
@@ -1026,11 +1027,16 @@ export class TransactionService {
 
     for (const owner of orderedOwners) {
       const items = map.get(owner)!;
+      const latestDate = items.reduce((max, x) => {
+        const d = x.maxDate || x.minDate || '';
+        return d > max ? d : max;
+      }, '');
       result.push({
         owner,
         count: items.reduce((sum, x) => sum + x.count, 0),
         totalAmount: items.reduce((sum, x) => sum + x.totalAmount, 0),
         reviewCount: items.reduce((sum, x) => sum + x.reviewCount, 0),
+        latestDate,
         batches: items
       });
     }
@@ -1076,11 +1082,16 @@ export class TransactionService {
       for (const owner of orderedOwners) {
         const items = map.get(owner)!;
         items.sort((a, b) => (b.maxDate || b.minDate || '').localeCompare(a.maxDate || a.minDate || ''));
+        const latestDate = items.reduce((max, x) => {
+          const d = x.maxDate || x.minDate || '';
+          return d > max ? d : max;
+        }, '');
         res.push({
           owner,
           count: items.reduce((sum, x) => sum + x.count, 0),
           totalAmount: items.reduce((sum, x) => sum + x.totalAmount, 0),
           reviewCount: items.reduce((sum, x) => sum + x.reviewCount, 0),
+          latestDate,
           batches: items
         });
       }

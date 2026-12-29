@@ -1059,7 +1059,7 @@
                     👤 {{ og.owner }}
                   </span>
                   <span style="font-size: 0.72rem; color: var(--text-muted);">
-                    {{ og.batches.length }} statement{{ og.batches.length > 1 ? 's' : '' }} • {{ og.count }} transactions
+                    {{ og.batches.length }} statement{{ og.batches.length > 1 ? 's' : '' }} • {{ og.count }} transactions<ng-container *ngIf="og.latestDate"> • Last: {{ service.formatDate(og.latestDate) }}</ng-container>
                   </span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
