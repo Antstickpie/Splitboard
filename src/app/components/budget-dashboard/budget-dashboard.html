@@ -228,9 +228,9 @@
             <td style="padding: 0.25rem 0.45rem;" (click)="$event.stopPropagation()">
               <input
                 type="text"
-                [(ngModel)]="tx.note"
-                (change)="onInlineNoteChange(tx, tx.note)"
-                (blur)="onInlineNoteChange(tx, tx.note)"
+                [value]="tx.note || ''"
+                (change)="onInlineNoteChange(tx, $any($event.target).value)"
+                (blur)="onInlineNoteChange(tx, $any($event.target).value)"
                 (keydown.enter)="$any($event.target).blur()"
                 placeholder="💬 Add note..."
                 class="inline-note-input"
@@ -561,9 +561,9 @@
                       <td style="padding: 0.25rem 0.4rem;" (click)="$event.stopPropagation()">
                         <input
                           type="text"
-                          [(ngModel)]="tx.note"
-                          (change)="onInlineNoteChange(tx, tx.note)"
-                          (blur)="onInlineNoteChange(tx, tx.note)"
+                          [value]="tx.note || ''"
+                          (change)="onInlineNoteChange(tx, $any($event.target).value)"
+                          (blur)="onInlineNoteChange(tx, $any($event.target).value)"
                           (keydown.enter)="$any($event.target).blur()"
                           placeholder="💬 Add note..."
                           class="inline-note-input"

@@ -500,9 +500,9 @@
                 <td (click)="$event.stopPropagation()">
                   <input
                     type="text"
-                    [(ngModel)]="t.note"
-                    (change)="onInlineNoteChange(t, t.note)"
-                    (blur)="onInlineNoteChange(t, t.note)"
+                    [value]="t.note || ''"
+                    (change)="onInlineNoteChange(t, $any($event.target).value)"
+                    (blur)="onInlineNoteChange(t, $any($event.target).value)"
                     (keydown.enter)="$any($event.target).blur()"
                     placeholder="💬 Note..."
                     class="inline-note-input"

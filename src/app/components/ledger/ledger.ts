@@ -1516,7 +1516,6 @@ export class LedgerComponent {
     if (currentStoredTx && currentStoredTx.note === trimmed) {
       return;
     }
-    tx.note = trimmed;
     this.service.updateTransaction(tx.id, { note: trimmed });
   }
 

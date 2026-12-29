@@ -442,7 +442,6 @@ export class AnalyticsSearchComponent implements OnInit {
     if (currentStoredTx && currentStoredTx.note === trimmed) {
       return;
     }
-    t.note = trimmed;
     this.service.updateTransaction(t.id, { note: trimmed });
   }
 

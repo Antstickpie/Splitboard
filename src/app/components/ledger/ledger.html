@@ -870,9 +870,9 @@
             <td>
               <input
                 type="text"
-                [(ngModel)]="tx.note"
-                (change)="onInlineNoteChange(tx, tx.note)"
-                (blur)="onInlineNoteChange(tx, tx.note)"
+                [value]="tx.note || ''"
+                (change)="onInlineNoteChange(tx, $any($event.target).value)"
+                (blur)="onInlineNoteChange(tx, $any($event.target).value)"
                 (keydown.enter)="$any($event.target).blur()"
                 placeholder="💬 Add note..."
                 class="inline-note-input"
@@ -2192,9 +2192,9 @@
                 <td style="max-width: 120px;">
                   <input
                     type="text"
-                    [(ngModel)]="item.tx.note"
-                    (change)="onInlineNoteChange(item.tx, item.tx.note)"
-                    (blur)="onInlineNoteChange(item.tx, item.tx.note)"
+                    [value]="item.tx.note || ''"
+                    (change)="onInlineNoteChange(item.tx, $any($event.target).value)"
+                    (blur)="onInlineNoteChange(item.tx, $any($event.target).value)"
                     (keydown.enter)="$any($event.target).blur()"
                     placeholder="💬 Add note..."
                     class="inline-note-input"
