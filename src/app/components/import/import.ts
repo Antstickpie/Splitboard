@@ -258,7 +258,37 @@ export class ImportComponent {
   public previewResult = signal<ParsedStatementResult | null>(null);
   public previewTab = signal<'valid' | 'review' | 'incomes' | 'duplicates' | 'excluded' | 'deleted'>('valid');
 
-  public toggleTxDone(tx: Transaction): void {
+  private async confirmMarkDone(txs: Transaction[], label?: string): Promise<boolean> {
+    const missingCategory = txs.filter((tx) => {
+      const cat = (tx.categoryItem || '').trim().toLowerCase();
+      return !cat || cat === 'uncategorized';
+    }).length;
+    const missingSplit = txs.filter((tx) => !tx.splitType).length;
+
+    if (missingCategory === 0 && missingSplit === 0) {
+      return true;
+    }
+
+    const missingParts: string[] = [];
+    if (missingCategory > 0) {
+      missingParts.push(txs.length === 1 ? 'a category' : `${missingCategory} missing category`);
+    }
+    if (missingSplit > 0) {
+      missingParts.push(txs.length === 1 ? 'a split' : `${missingSplit} missing split`);
+    }
+
+    const message = txs.length === 1
+      ? `This transaction is missing ${missingParts.join(' and ')}. Mark as Done anyway?`
+      : `${label ? `"${label}"` : 'This group'} has ${missingParts.join(' and ')}. Mark all ${txs.length} items as Done anyway?`;
+
+    return this.service.showConfirm('Incomplete transaction details', message);
+  }
+
+  public async toggleTxDone(tx: Transaction): Promise<void> {
+    if (!tx.isDone) {
+      const confirmed = await this.confirmMarkDone([tx]);
+      if (!confirmed) return;
+    }
     tx.isDone = !tx.isDone;
     const res = this.previewResult();
     if (res) this.previewResult.set({ ...res });
@@ -2716,10 +2746,14 @@ export class ImportComponent {
     return txs.length > 0 && txs.every((tx) => tx.isDone);
   }
 
-  public toggleCategoryDone(rawCategory: string): void {
+  public async toggleCategoryDone(rawCategory: string): Promise<void> {
     const txs = this.getTransactionsForCategory(rawCategory);
     if (txs.length === 0) return;
     const targetState = !this.isCategoryDone(rawCategory);
+    if (targetState) {
+      const confirmed = await this.confirmMarkDone(txs, rawCategory);
+      if (!confirmed) return;
+    }
     txs.forEach((tx) => {
       tx.isDone = targetState;
     });
@@ -2738,10 +2772,14 @@ export class ImportComponent {
     return txs.length > 0 && txs.every((tx) => tx.isDone);
   }
 
-  public toggleDescriptionDone(description: string): void {
+  public async toggleDescriptionDone(description: string): Promise<void> {
     const txs = this.getTransactionsForDescription(description);
     if (txs.length === 0) return;
     const targetState = !this.isDescriptionDone(description);
+    if (targetState) {
+      const confirmed = await this.confirmMarkDone(txs, description);
+      if (!confirmed) return;
+    }
     txs.forEach((tx) => {
       tx.isDone = targetState;
     });
@@ -3528,7 +3566,7 @@ export class ImportComponent {
     return matching.length > 0 && matching.every((t) => t.isDone);
   }
 
-  public toggleMatchingGroupDone(): void {
+  public async toggleMatchingGroupDone(): Promise<void> {
     const q = this.descriptionMatchKeyword().trim().toLowerCase();
     if (!q) {
       this.service.showToast('Please type a keyword to match transactions.', 'info');
@@ -3551,6 +3589,10 @@ export class ImportComponent {
     }
 
     const targetState = !this.isMatchingGroupDone();
+    if (targetState) {
+      const confirmed = await this.confirmMarkDone(matching, this.descriptionMatchKeyword().trim());
+      if (!confirmed) return;
+    }
     matching.forEach((t) => {
       t.isDone = targetState;
     });
@@ -4057,9 +4099,13 @@ export class ImportComponent {
     return group.items.every((tx) => tx.isDone);
   }
 
-  public toggleGroupDone(group: DescriptionGroup): void {
+  public async toggleGroupDone(group: DescriptionGroup): Promise<void> {
     const allDone = this.isGroupDone(group);
     const targetState = !allDone;
+    if (targetState) {
+      const confirmed = await this.confirmMarkDone(group.items, group.description);
+      if (!confirmed) return;
+    }
     group.items.forEach((tx) => {
       tx.isDone = targetState;
     });
