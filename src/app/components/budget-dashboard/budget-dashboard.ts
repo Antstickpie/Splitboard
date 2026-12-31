@@ -54,6 +54,11 @@ export class BudgetDashboardComponent {
   // Dashboard Search State
   public searchQuery = signal<string>('');
   public viewMode = signal<'remaining' | 'spent'>('remaining');
+  public isEditMode = signal<boolean>(false);
+
+  public toggleEditMode(): void {
+    this.isEditMode.update((v) => !v);
+  }
 
   // Upcoming Natural Language Analytics Banner
   public showUpcomingBanner = signal<boolean>(

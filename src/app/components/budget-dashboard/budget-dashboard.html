@@ -197,7 +197,7 @@
               <span>{{ tx.description }}</span>
               <span *ngIf="tx.merchant && tx.merchant !== tx.description" style="font-size: 0.68rem; color: var(--text-muted); margin-left: 0.25rem;">({{ tx.merchant }})</span>
               <button
-                *ngIf="tx.isUnderReview"
+                *ngIf="tx.isUnderReview && isEditMode()"
                 type="button"
                 class="badge badge-warning"
                 (click)="$event.stopPropagation(); service.toggleTransactionReview(tx.id)"
@@ -205,15 +205,26 @@
                 style="margin-left: 0.35rem; font-size: 0.65rem; font-weight: 600; cursor: pointer; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.15); color: #fbbf24; padding: 0.1rem 0.35rem; border-radius: 4px;">
                 🔍 In Review
               </button>
+              <span
+                *ngIf="tx.isUnderReview && !isEditMode()"
+                class="badge badge-warning"
+                title="Under review (enable Edit mode to resolve)"
+                style="margin-left: 0.35rem; font-size: 0.65rem; font-weight: 600; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.15); color: #fbbf24; padding: 0.1rem 0.35rem; border-radius: 4px;">
+                🔍 In Review
+              </span>
             </td>
             <td style="padding: 0.25rem 0.45rem;" (click)="$event.stopPropagation()">
               <app-category-select
+                *ngIf="isEditMode()"
                 [value]="tx.categoryItem || ''"
                 [group]="tx.categoryGroup || ''"
                 [compact]="true"
                 minWidth="100%"
                 (categoryChange)="onInlineCategoryChange(tx, $event.item, $event.group)">
               </app-category-select>
+              <span *ngIf="!isEditMode()" style="font-size: 0.72rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">
+                {{ tx.categoryItem || 'Uncategorized' }}
+              </span>
             </td>
             <td style="padding: 0.35rem 0.45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
               <span class="badge" [class.badge-info]="tx.paidBy === service.personOne().name" [class.badge-warning]="tx.paidBy === service.personTwo().name" style="font-size: 0.65rem;">
@@ -227,6 +238,7 @@
             </td>
             <td style="padding: 0.25rem 0.45rem;" (click)="$event.stopPropagation()">
               <input
+                *ngIf="isEditMode()"
                 type="text"
                 [value]="tx.note || ''"
                 (change)="onInlineNoteChange(tx, $any($event.target).value)"
@@ -236,6 +248,9 @@
                 class="inline-note-input"
                 style="width: 100%; box-sizing: border-box; font-size: 0.72rem; padding: 0.15rem 0.35rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; color: var(--text-main);"
                 title="Edit note inline" />
+              <span *ngIf="!isEditMode()" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;" [title]="tx.note || ''">
+                {{ tx.note || '—' }}
+              </span>
             </td>
             <td style="padding: 0.35rem 0.45rem; text-align: right; font-family: monospace; font-weight: 600; white-space: nowrap;" [class.text-success]="tx.type === 'INCOME'">
               {{ tx.type === 'INCOME' ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}
@@ -271,8 +286,17 @@
 
       <!-- Category Group Cards (Only shown when active groups exist) -->
       <ng-container *ngIf="activeGroupSummaries().length > 0">
-        <!-- Expand All / Collapse All Toolbar -->
+        <!-- Expand All / Collapse All / Edit Mode Toolbar -->
         <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <button
+            type="button"
+            class="btn btn-xs"
+            [class.btn-primary]="isEditMode()"
+            [class.btn-secondary]="!isEditMode()"
+            (click)="toggleEditMode()"
+            [title]="isEditMode() ? 'Lock inline editing to prevent accidental changes' : 'Enable inline editing for category, owner, split, note, and review status'">
+            {{ isEditMode() ? '✏️ Editing' : '🔒 Edit' }}
+          </button>
           <button
             type="button"
             class="btn btn-secondary btn-xs"
@@ -517,7 +541,7 @@
                         <span>{{ tx.description }}</span>
                         <span *ngIf="tx.bank" style="font-size: 0.65rem; color: var(--text-muted); margin-left: 0.25rem;">({{ tx.bank }})</span>
                         <button
-                          *ngIf="tx.isUnderReview"
+                          *ngIf="tx.isUnderReview && isEditMode()"
                           type="button"
                           class="badge badge-warning"
                           (click)="$event.stopPropagation(); service.toggleTransactionReview(tx.id)"
@@ -525,24 +549,36 @@
                           style="margin-left: 0.35rem; font-size: 0.65rem; font-weight: 600; cursor: pointer; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.15); color: #fbbf24; padding: 0.1rem 0.35rem; border-radius: 4px;">
                           🔍 In Review
                         </button>
+                        <span
+                          *ngIf="tx.isUnderReview && !isEditMode()"
+                          class="badge badge-warning"
+                          title="Under review (enable Edit mode to resolve)"
+                          style="margin-left: 0.35rem; font-size: 0.65rem; font-weight: 600; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.15); color: #fbbf24; padding: 0.1rem 0.35rem; border-radius: 4px;">
+                          🔍 In Review
+                        </span>
                       </td>
                       <td style="padding: 0.25rem 0.4rem;" (click)="$event.stopPropagation()">
                         <app-category-select
+                          *ngIf="isEditMode()"
                           [value]="tx.categoryItem || ''"
                           [group]="tx.categoryGroup || ''"
                           [compact]="true"
                           minWidth="100%"
                           (categoryChange)="onInlineCategoryChange(tx, $event.item, $event.group)">
                         </app-category-select>
+                        <span *ngIf="!isEditMode()" style="font-size: 0.72rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">
+                          {{ tx.categoryItem || 'Uncategorized' }}
+                        </span>
                       </td>
                       <td style="padding: 0.3rem 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" (click)="$event.stopPropagation()">
                         <span
                           class="badge"
                           [class.badge-info]="tx.paidBy === service.personOne().name"
                           [class.badge-warning]="tx.paidBy === service.personTwo().name"
-                          (click)="toggleTxOwner(tx)"
-                          title="Click to toggle owner"
-                          style="font-size: 0.65rem; cursor: pointer; user-select: none;">
+                          (click)="isEditMode() && toggleTxOwner(tx)"
+                          [title]="isEditMode() ? 'Click to toggle owner' : tx.paidBy"
+                          [style.cursor]="isEditMode() ? 'pointer' : 'default'"
+                          style="font-size: 0.65rem; user-select: none;">
                           {{ tx.paidBy }}
                         </span>
                       </td>
@@ -552,14 +588,16 @@
                           [class.badge-success]="tx.splitType === 'SPLIT'"
                           [class.badge-neutral]="tx.splitType === 'SELF'"
                           [class.badge-danger]="tx.splitType === 'OTHER'"
-                          (click)="cycleTxSplit(tx)"
-                          title="Click to toggle split (SELF / SPLIT / OTHER)"
-                          style="font-size: 0.65rem; cursor: pointer; user-select: none;">
+                          (click)="isEditMode() && cycleTxSplit(tx)"
+                          [title]="isEditMode() ? 'Click to toggle split (SELF / SPLIT / OTHER)' : tx.splitType"
+                          [style.cursor]="isEditMode() ? 'pointer' : 'default'"
+                          style="font-size: 0.65rem; user-select: none;">
                           {{ tx.splitType }}
                         </span>
                       </td>
                       <td style="padding: 0.25rem 0.4rem;" (click)="$event.stopPropagation()">
                         <input
+                          *ngIf="isEditMode()"
                           type="text"
                           [value]="tx.note || ''"
                           (change)="onInlineNoteChange(tx, $any($event.target).value)"
@@ -569,6 +607,9 @@
                           class="inline-note-input"
                           style="width: 100%; box-sizing: border-box; font-size: 0.72rem; padding: 0.15rem 0.35rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; color: var(--text-main);"
                           title="Edit note inline" />
+                        <span *ngIf="!isEditMode()" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;" [title]="tx.note || ''">
+                          {{ tx.note || '—' }}
+                        </span>
                       </td>
                       <td style="padding: 0.3rem 0.4rem; text-align: right; font-family: monospace; font-weight: 600; color: var(--text-main); white-space: nowrap;" [class.text-success]="tx.type === 'INCOME'">
                         {{ tx.type === 'INCOME' ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}
