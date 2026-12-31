@@ -1078,6 +1078,9 @@ export class BudgetDashboardComponent {
       }
     });
 
+    p1PriorSavings += p1CarryoverSettlementAdj;
+    p2PriorSavings += p2CarryoverSettlementAdj;
+
     const p1TotalCumulative = p1PriorSavings + p1MonthSaved;
     const p2TotalCumulative = p2PriorSavings + p2MonthSaved;
 
