@@ -572,6 +572,16 @@
         </div>
 
         <button
+          type="button"
+          class="btn btn-xs"
+          [class.btn-primary]="isEditMode()"
+          [class.btn-secondary]="!isEditMode()"
+          (click)="toggleEditMode()"
+          style="height: 28px; font-size: 0.76rem; padding: 0 0.55rem;"
+          [title]="isEditMode() ? 'Lock inline editing to prevent accidental changes' : 'Enable inline editing and row actions'">
+          {{ isEditMode() ? '✏️ Editing' : '🔒 Edit' }}
+        </button>
+        <button
           class="btn btn-secondary btn-xs"
           (click)="openCashModal()"
           style="height: 28px; font-size: 0.76rem; padding: 0 0.55rem;"
@@ -843,10 +853,14 @@
             </td>
             <td>
               <app-category-select
+                *ngIf="isEditMode()"
                 [value]="tx.categoryItem || ''"
                 [group]="tx.categoryGroup || ''"
                 (categoryChange)="onInlineCategoryChange(tx, $event.item, $event.group)">
               </app-category-select>
+              <span *ngIf="!isEditMode()" style="font-size: 0.8rem; color: var(--text-main);">
+                {{ tx.categoryItem || 'Uncategorized' }}
+              </span>
             </td>
             <td class="font-mono" style="text-align: right; font-weight: 700; font-size: 0.88rem;" [class.text-success]="tx.type === 'INCOME'">
               <div>{{ tx.type === 'INCOME' ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}</div>
@@ -864,43 +878,55 @@
                 title="EveryDollar transactions are excluded from split calculations by default (Settings > EveryDollar)">
                 🚫 Not in Split
               </span>
-              <div *ngIf="!tx.isCashTransfer && (service.edIncludeInSplit() || !service.isEveryDollarTransaction(tx))" class="split-button-group">
-                <button
-                  type="button"
-                  class="split-btn split-btn-5050"
-                  [class.active]="getInlineSplitValue(tx) === 'SPLIT_5050'"
-                  (click)="onInlineSplitChange(tx, 'SPLIT_5050')"
-                  title="Split 50/50">
-                  50/50
-                </button>
-                <button
-                  type="button"
-                  class="split-btn split-btn-p1"
-                  [class.active]="getInlineSplitValue(tx) === '100_P1'"
-                  (click)="onInlineSplitChange(tx, '100_P1')"
-                  [title]="'100% ' + service.personOne().name">
-                  {{ service.personOne().name }}
-                </button>
-                <button
-                  type="button"
-                  class="split-btn split-btn-p2"
-                  [class.active]="getInlineSplitValue(tx) === '100_P2'"
-                  (click)="onInlineSplitChange(tx, '100_P2')"
-                  [title]="'100% ' + service.personTwo().name">
-                  {{ service.personTwo().name }}
-                </button>
-                <button
-                  type="button"
-                  class="split-btn split-btn-custom"
-                  [class.active]="getInlineSplitValue(tx) === 'CUSTOM'"
-                  (click)="openEditTxModal(tx)"
-                  title="Custom Split...">
-                  ⚙
-                </button>
-              </div>
+              <ng-container *ngIf="!tx.isCashTransfer && (service.edIncludeInSplit() || !service.isEveryDollarTransaction(tx))">
+                <div *ngIf="isEditMode()" class="split-button-group">
+                  <button
+                    type="button"
+                    class="split-btn split-btn-5050"
+                    [class.active]="getInlineSplitValue(tx) === 'SPLIT_5050'"
+                    (click)="onInlineSplitChange(tx, 'SPLIT_5050')"
+                    title="Split 50/50">
+                    50/50
+                  </button>
+                  <button
+                    type="button"
+                    class="split-btn split-btn-p1"
+                    [class.active]="getInlineSplitValue(tx) === '100_P1'"
+                    (click)="onInlineSplitChange(tx, '100_P1')"
+                    [title]="'100% ' + service.personOne().name">
+                    {{ service.personOne().name }}
+                  </button>
+                  <button
+                    type="button"
+                    class="split-btn split-btn-p2"
+                    [class.active]="getInlineSplitValue(tx) === '100_P2'"
+                    (click)="onInlineSplitChange(tx, '100_P2')"
+                    [title]="'100% ' + service.personTwo().name">
+                    {{ service.personTwo().name }}
+                  </button>
+                  <button
+                    type="button"
+                    class="split-btn split-btn-custom"
+                    [class.active]="getInlineSplitValue(tx) === 'CUSTOM'"
+                    (click)="openEditTxModal(tx)"
+                    title="Custom Split...">
+                    ⚙
+                  </button>
+                </div>
+                <span
+                  *ngIf="!isEditMode()"
+                  class="badge"
+                  [class.badge-success]="tx.splitType === 'SPLIT'"
+                  [class.badge-info]="getInlineSplitValue(tx) === '100_P1'"
+                  [class.badge-warning]="getInlineSplitValue(tx) === '100_P2'"
+                  style="font-size: 0.72rem; font-weight: 600;">
+                  {{ getInlineSplitValue(tx) === 'SPLIT_5050' ? '50/50' : (getInlineSplitValue(tx) === '100_P1' ? service.personOne().name : (getInlineSplitValue(tx) === '100_P2' ? service.personTwo().name : 'Custom')) }}
+                </span>
+              </ng-container>
             </td>
             <td>
               <input
+                *ngIf="isEditMode()"
                 type="text"
                 [value]="tx.note || ''"
                 (change)="onInlineNoteChange(tx, $any($event.target).value)"
@@ -909,9 +935,12 @@
                 placeholder="💬 Add note..."
                 class="inline-note-input"
                 title="Click to add/edit comment" />
+              <span *ngIf="!isEditMode()" style="font-size: 0.76rem; color: var(--text-muted);" [title]="tx.note || ''">
+                {{ tx.note || '—' }}
+              </span>
             </td>
             <td style="text-align: center;">
-              <div style="display: flex; justify-content: center; align-items: center; gap: 0.35rem;">
+              <div *ngIf="isEditMode()" style="display: flex; justify-content: center; align-items: center; gap: 0.35rem;">
                 <button
                   class="btn btn-xs"
                   [style.color]="tx.isUnderReview ? '#fbbf24' : 'var(--text-muted)'"
@@ -948,6 +977,9 @@
                 </button>
                 <button class="btn-icon-delete" (click)="deleteTx(tx)" title="Delete transaction">✕</button>
               </div>
+              <span *ngIf="!isEditMode()" style="font-size: 0.72rem; color: var(--text-muted);" title="Click 🔒 Edit at the top of the table to edit or delete">
+                🔒
+              </span>
             </td>
           </tr>
           <tr *ngIf="service.filteredTransactions().length === 0">

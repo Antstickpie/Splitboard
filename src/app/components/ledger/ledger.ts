@@ -164,6 +164,12 @@ export class LedgerComponent {
     });
   }
 
+  public isEditMode = signal<boolean>(false);
+
+  public toggleEditMode(): void {
+    this.isEditMode.update((v) => !v);
+  }
+
   public expandedBanks = signal<Set<string>>(new Set());
 
   public isBankExpanded(period: string, owner: string, bank: string): boolean {
