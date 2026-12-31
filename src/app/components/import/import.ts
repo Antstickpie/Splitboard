@@ -4554,7 +4554,10 @@ export class ImportComponent {
       await this.service.showAlert('Import Completed', msg);
     }
 
-    this.service.clearImportDraft();
+    const savedDraft = this.service.importDraft();
+    if (savedDraft && savedDraft.fileName === batchFileName) {
+      this.service.clearImportDraft();
+    }
     this.clearPreview();
     this.importCompleted.emit();
   }
