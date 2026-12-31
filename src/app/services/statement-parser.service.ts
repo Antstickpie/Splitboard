@@ -423,6 +423,12 @@ export class StatementParserService {
         if (matchedDbTx.customSplitAmounts) tx.customSplitAmounts = { ...matchedDbTx.customSplitAmounts };
         if (matchedDbTx.note) tx.note = matchedDbTx.note;
         if (matchedDbTx.bank && !tx.bank) tx.bank = matchedDbTx.bank;
+        if (matchedDbTx.splitGroupId) {
+          tx.splitGroupId = matchedDbTx.splitGroupId;
+          tx.splitPartIndex = matchedDbTx.splitPartIndex;
+          tx.splitTotalParts = matchedDbTx.splitTotalParts;
+          tx.splitOriginalAmount = matchedDbTx.splitOriginalAmount;
+        }
         tx.isDone = true;
         duplicates.push(tx);
         continue;
@@ -517,8 +523,9 @@ export class StatementParserService {
       return { exact, noBank, norm, sf };
     };
 
-    for (const t of this.service.transactions()) {
-      const k = getKeys(t);
+    const seenSplitGroups = new Set<string>();
+
+    const addToMaps = (t: Transaction, k: { exact: string; noBank: string; norm: string; sf: string }) => {
       if (!exactMap.has(k.exact)) exactMap.set(k.exact, []);
       exactMap.get(k.exact)!.push(t);
 
@@ -533,22 +540,16 @@ export class StatementParserService {
         if (!sourceFileMap.has(k.sf)) sourceFileMap.set(k.sf, []);
         sourceFileMap.get(k.sf)!.push(t);
       }
+    };
 
-      if (t.splitOriginalAmount && t.splitPartIndex === 1) {
-        const kOrig = getKeys({ ...t, amount: t.splitOriginalAmount });
-        if (!exactMap.has(kOrig.exact)) exactMap.set(kOrig.exact, []);
-        exactMap.get(kOrig.exact)!.push(t);
+    for (const t of this.service.transactions()) {
+      addToMaps(t, getKeys(t));
 
-        if (!noBankMap.has(kOrig.noBank)) noBankMap.set(kOrig.noBank, []);
-        noBankMap.get(kOrig.noBank)!.push(t);
-
-        if (kOrig.norm) {
-          if (!normMap.has(kOrig.norm)) normMap.set(kOrig.norm, []);
-          normMap.get(kOrig.norm)!.push(t);
-        }
-        if (kOrig.sf) {
-          if (!sourceFileMap.has(kOrig.sf)) sourceFileMap.set(kOrig.sf, []);
-          sourceFileMap.get(kOrig.sf)!.push(t);
+      if (t.splitOriginalAmount) {
+        const groupKey = t.splitGroupId || t.id;
+        if (!seenSplitGroups.has(groupKey)) {
+          seenSplitGroups.add(groupKey);
+          addToMaps(t, getKeys({ ...t, amount: t.splitOriginalAmount }));
         }
       }
     }
@@ -564,11 +565,16 @@ export class StatementParserService {
             if (idx >= 0) list.splice(idx, 1);
           }
         };
-        const mk = getKeys(match);
-        remove(exactMap, mk.exact);
-        remove(noBankMap, mk.noBank);
-        if (mk.norm) remove(normMap, mk.norm);
-        if (mk.sf) remove(sourceFileMap, mk.sf);
+        const removeAllKeys = (k: { exact: string; noBank: string; norm: string; sf: string }) => {
+          remove(exactMap, k.exact);
+          remove(noBankMap, k.noBank);
+          if (k.norm) remove(normMap, k.norm);
+          if (k.sf) remove(sourceFileMap, k.sf);
+        };
+        removeAllKeys(getKeys(match));
+        if (match.splitOriginalAmount) {
+          removeAllKeys(getKeys({ ...match, amount: match.splitOriginalAmount }));
+        }
         return match;
       }
       return null;
@@ -796,6 +802,12 @@ export class StatementParserService {
         if (matchedDbTx.customSplitAmounts) tx.customSplitAmounts = { ...matchedDbTx.customSplitAmounts };
         if (matchedDbTx.note) tx.note = matchedDbTx.note;
         if (matchedDbTx.bank && !tx.bank) tx.bank = matchedDbTx.bank;
+        if (matchedDbTx.splitGroupId) {
+          tx.splitGroupId = matchedDbTx.splitGroupId;
+          tx.splitPartIndex = matchedDbTx.splitPartIndex;
+          tx.splitTotalParts = matchedDbTx.splitTotalParts;
+          tx.splitOriginalAmount = matchedDbTx.splitOriginalAmount;
+        }
         tx.isDone = true;
         duplicates.push(tx);
         continue;
