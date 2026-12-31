@@ -398,7 +398,19 @@
                       ✕ Reset Filters
                     </button>
                   </div>
-                  <span class="font-mono" style="color: var(--primary);">{{ service.formatCurrency(item.actual) }}</span>
+                  <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      [class.btn-primary]="isEditMode()"
+                      [class.btn-secondary]="!isEditMode()"
+                      (click)="toggleEditMode()"
+                      style="font-size: 0.66rem; padding: 0.1rem 0.45rem;"
+                      [title]="isEditMode() ? 'Lock inline editing' : 'Enable inline editing'">
+                      {{ isEditMode() ? '✏️ Editing' : '🔒 Edit' }}
+                    </button>
+                    <span class="font-mono" style="color: var(--primary);">{{ service.formatCurrency(item.actual) }}</span>
+                  </div>
                 </div>
 
                 <!-- Filter & Search Toolbar for Expanded View -->
