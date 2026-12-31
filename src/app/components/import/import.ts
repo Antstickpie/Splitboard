@@ -4344,6 +4344,45 @@ export class ImportComponent {
     return this.groupTransactions(duplicates, false);
   });
 
+  public getDuplicateSplitSummary(tx: Transaction): {
+    label: string;
+    tooltip: string;
+    savedTotal: number;
+    excludedCount: number;
+  } | null {
+    if (!tx.splitGroupId) return null;
+    const siblings = this.service.transactions()
+      .filter((t) => t.splitGroupId === tx.splitGroupId)
+      .sort((a, b) => (a.splitPartIndex || 0) - (b.splitPartIndex || 0));
+    const savedTotal = siblings.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+    const totalParts = tx.splitTotalParts || siblings.length;
+    const excludedCount = Math.max(0, totalParts - siblings.length);
+    const label = excludedCount > 0
+      ? `✂️ Split ${siblings.length}/${totalParts} (${excludedCount} excluded)`
+      : `✂️ Split ${siblings.length}/${totalParts}`;
+    const partsDesc = siblings
+      .map((s) => `${s.categoryItem || 'Uncategorized'}: ${this.service.formatCurrency(s.amount)}`)
+      .join(' • ');
+    const excludedDesc = excludedCount > 0
+      ? ` • ${excludedCount} part (${this.service.formatCurrency(Math.max(0, (tx.splitOriginalAmount || tx.amount) - savedTotal))}) excluded/removed`
+      : '';
+    const tooltip = `Saved in ledger: ${partsDesc}${excludedDesc}`;
+    return { label, tooltip, savedTotal, excludedCount };
+  }
+
+  public getDuplicateGroupSplitBadge(group: TransactionGroup): { label: string; tooltip: string } | null {
+    const splitItems = (group.items || []).filter((t) => !!t.splitGroupId);
+    if (splitItems.length === 0) return null;
+    if (group.items.length === 1) {
+      const ds = this.getDuplicateSplitSummary(splitItems[0]);
+      return ds ? { label: ds.label, tooltip: ds.tooltip } : null;
+    }
+    return {
+      label: `✂️ ${splitItems.length} split`,
+      tooltip: `${splitItems.length} of ${group.items.length} items in this group are split in your ledger`
+    };
+  }
+
   public groupedDeleted = computed(() => {
     const deleted = this.sortedDeleted();
     if (!deleted || deleted.length === 0) return [];

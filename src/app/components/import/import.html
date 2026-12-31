@@ -2718,7 +2718,7 @@
               <td style="white-space: nowrap;">{{ service.formatDate(tx.date) }}</td>
               <td style="font-weight: 500; max-width: 280px; min-width: 140px; cursor: default;" [title]="tx.description">
                 <div class="tx-description-cell">
-                  <span *ngIf="tx.splitGroupId" class="badge" (click)="openCategorySplitModal(tx)" style="cursor: pointer; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.65rem; padding: 0.1rem 0.35rem; margin-right: 0.35rem; white-space: nowrap; flex-shrink: 0;" [title]="'Split: ' + tx.splitPartIndex + '/' + tx.splitTotalParts + ' (' + service.formatCurrency(tx.splitOriginalAmount || tx.amount) + ' total). Click to edit split.'">✂️ {{ tx.splitPartIndex }}/{{ tx.splitTotalParts }}</span>
+                  <span *ngIf="getDuplicateSplitSummary(tx) as ds" class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.65rem; padding: 0.1rem 0.35rem; margin-right: 0.35rem; white-space: nowrap; flex-shrink: 0;" [title]="ds.tooltip">{{ ds.label }}</span>
                   <span class="tx-description-text" [style.text-decoration]="tx.isDone ? 'line-through' : 'none'">{{ tx.description }}</span>
                   <span class="badge badge-success" style="margin-left: 0.3rem; font-size: 0.68rem; font-weight: 600; flex-shrink: 0;">
                     ✓ In Ledger
@@ -2747,7 +2747,12 @@
                   (addNewRequested)="openAddCategoryModal(tx, 'row')">
                 </app-category-select>
               </td>
-              <td class="font-mono" style="text-align: right; font-weight: 600;" [class.text-income]="isIncomeTx(tx)">{{ isIncomeTx(tx) ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}</td>
+              <td class="font-mono" style="text-align: right; font-weight: 600;" [class.text-income]="isIncomeTx(tx)">
+                <div>{{ isIncomeTx(tx) ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}</div>
+                <div *ngIf="getDuplicateSplitSummary(tx) as ds" style="font-size: 0.64rem; color: #38bdf8; font-weight: 500; white-space: nowrap;" [title]="ds.tooltip">
+                  {{ service.formatCurrency(ds.savedTotal) }} in ledger
+                </div>
+              </td>
               <td>
                 <div class="split-button-group" [class.needs-split]="!tx.splitType" [title]="!tx.splitType ? '⚠️ Please select a split' : ''">
                   <button
@@ -2835,6 +2840,7 @@
               <span style="font-size: 0.75rem; color: var(--text-muted); flex-shrink: 0;">{{ isGroupExpanded(g.id) ? '▼' : '▶' }}</span>
               <strong style="font-size: 0.84rem; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; min-width: 0;" [style.text-decoration]="g.items[0]?.isDone ? 'line-through' : 'none'" [title]="g.title">{{ g.title }}</strong>
               <span class="badge badge-success" style="font-size: 0.68rem; flex-shrink: 0; white-space: nowrap;">✓ In Ledger</span>
+              <span *ngIf="getDuplicateGroupSplitBadge(g) as gsb" class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.68rem; flex-shrink: 0; white-space: nowrap;" [title]="gsb.tooltip">{{ gsb.label }}</span>
               <span class="badge badge-warning" style="font-size: 0.68rem; flex-shrink: 0; white-space: nowrap;">{{ g.count }} {{ g.count > 1 ? 'items' : 'item' }}</span>
             </div>
 
@@ -2869,8 +2875,11 @@
                   *ngFor="let tx of g.items"
                   [class.tx-row-done]="tx.isDone">
                   <td style="width: 95px; white-space: nowrap;">{{ service.formatDate(tx.date) }}</td>
-                  <td style="font-size: 0.78rem; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;" [title]="tx.description">
-                    <span [style.text-decoration]="tx.isDone ? 'line-through' : 'none'">{{ tx.description }}</span>
+                  <td style="font-size: 0.78rem; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;" [title]="tx.description">
+                    <div style="display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; overflow: hidden;">
+                      <span *ngIf="getDuplicateSplitSummary(tx) as ds" class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.65rem; padding: 0.1rem 0.35rem; white-space: nowrap; flex-shrink: 0;" [title]="ds.tooltip">{{ ds.label }}</span>
+                      <span [style.text-decoration]="tx.isDone ? 'line-through' : 'none'" style="overflow: hidden; text-overflow: ellipsis;">{{ tx.description }}</span>
+                    </div>
                   </td>
                   <td style="width: 80px;"><span class="badge badge-neutral">{{ tx.bank }}</span></td>
                   <td style="width: 90px;">
@@ -2892,7 +2901,12 @@
                       (addNewRequested)="openAddCategoryModal(tx, 'row')">
                     </app-category-select>
                   </td>
-                  <td class="font-mono" style="width: 85px; text-align: right; font-weight: 600;" [class.text-income]="isIncomeTx(tx)">{{ isIncomeTx(tx) ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}</td>
+                  <td class="font-mono" style="width: 95px; text-align: right; font-weight: 600;" [class.text-income]="isIncomeTx(tx)">
+                    <div>{{ isIncomeTx(tx) ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}</div>
+                    <div *ngIf="getDuplicateSplitSummary(tx) as ds" style="font-size: 0.64rem; color: #38bdf8; font-weight: 500; white-space: nowrap;" [title]="ds.tooltip">
+                      {{ service.formatCurrency(ds.savedTotal) }} in ledger
+                    </div>
+                  </td>
                   <td>
                     <div class="split-button-group" [class.needs-split]="!tx.splitType" [title]="!tx.splitType ? '⚠️ Please select a split' : ''">
                       <button
