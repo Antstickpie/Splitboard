@@ -82,6 +82,15 @@ export interface ImportedBatch {
   doneCount: number;
 }
 
+export interface BankBatchesGroup {
+  bank: string;
+  count: number;
+  totalAmount: number;
+  reviewCount: number;
+  latestDate: string;
+  batches: ImportedBatch[];
+}
+
 export interface OwnerBatchesGroup {
   owner: string;
   count: number;
@@ -89,6 +98,7 @@ export interface OwnerBatchesGroup {
   reviewCount: number;
   latestDate: string;
   batches: ImportedBatch[];
+  bankGroups: BankBatchesGroup[];
 }
 
 export interface StatementPeriodGroup {
@@ -1026,6 +1036,33 @@ export class TransactionService {
     const result: OwnerBatchesGroup[] = [];
     const orderedOwners = Array.from(new Set([p1, p2, ...map.keys()])).filter((o) => map.has(o));
 
+    const buildBankGroups = (items: ImportedBatch[]): BankBatchesGroup[] => {
+      const bankMap = new Map<string, ImportedBatch[]>();
+      for (const b of items) {
+        const bank = (b.bank || '').trim() || 'Other';
+        if (!bankMap.has(bank)) bankMap.set(bank, []);
+        bankMap.get(bank)!.push(b);
+      }
+      const bankGroups: BankBatchesGroup[] = [];
+      for (const [bank, bItems] of bankMap.entries()) {
+        bItems.sort((a, b) => (b.maxDate || b.minDate || '').localeCompare(a.maxDate || a.minDate || ''));
+        const latestDate = bItems.reduce((max, x) => {
+          const d = x.maxDate || x.minDate || '';
+          return d > max ? d : max;
+        }, '');
+        bankGroups.push({
+          bank,
+          count: bItems.reduce((sum, x) => sum + x.count, 0),
+          totalAmount: bItems.reduce((sum, x) => sum + x.totalAmount, 0),
+          reviewCount: bItems.reduce((sum, x) => sum + x.reviewCount, 0),
+          latestDate,
+          batches: bItems
+        });
+      }
+      bankGroups.sort((a, b) => (b.latestDate || '').localeCompare(a.latestDate || '') || a.bank.localeCompare(b.bank));
+      return bankGroups;
+    };
+
     for (const owner of orderedOwners) {
       const items = map.get(owner)!;
       const latestDate = items.reduce((max, x) => {
@@ -1038,7 +1075,8 @@ export class TransactionService {
         totalAmount: items.reduce((sum, x) => sum + x.totalAmount, 0),
         reviewCount: items.reduce((sum, x) => sum + x.reviewCount, 0),
         latestDate,
-        batches: items
+        batches: items,
+        bankGroups: buildBankGroups(items)
       });
     }
 
@@ -1087,13 +1125,37 @@ export class TransactionService {
           const d = x.maxDate || x.minDate || '';
           return d > max ? d : max;
         }, '');
+        const bankMap = new Map<string, ImportedBatch[]>();
+        for (const b of items) {
+          const bank = (b.bank || '').trim() || 'Other';
+          if (!bankMap.has(bank)) bankMap.set(bank, []);
+          bankMap.get(bank)!.push(b);
+        }
+        const bankGroups: BankBatchesGroup[] = [];
+        for (const [bank, bItems] of bankMap.entries()) {
+          bItems.sort((a, b) => (b.maxDate || b.minDate || '').localeCompare(a.maxDate || a.minDate || ''));
+          const bLatest = bItems.reduce((max, x) => {
+            const d = x.maxDate || x.minDate || '';
+            return d > max ? d : max;
+          }, '');
+          bankGroups.push({
+            bank,
+            count: bItems.reduce((sum, x) => sum + x.count, 0),
+            totalAmount: bItems.reduce((sum, x) => sum + x.totalAmount, 0),
+            reviewCount: bItems.reduce((sum, x) => sum + x.reviewCount, 0),
+            latestDate: bLatest,
+            batches: bItems
+          });
+        }
+        bankGroups.sort((a, b) => (b.latestDate || '').localeCompare(a.latestDate || '') || a.bank.localeCompare(b.bank));
         res.push({
           owner,
           count: items.reduce((sum, x) => sum + x.count, 0),
           totalAmount: items.reduce((sum, x) => sum + x.totalAmount, 0),
           reviewCount: items.reduce((sum, x) => sum + x.reviewCount, 0),
           latestDate,
-          batches: items
+          batches: items,
+          bankGroups
         });
       }
       return res;

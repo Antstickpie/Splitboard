@@ -98,6 +98,25 @@ export class SettingsComponent {
     });
   }
 
+  public expandedBanks = signal<Set<string>>(new Set());
+
+  public isBankExpanded(period: string, owner: string, bank: string): boolean {
+    return this.expandedBanks().has(`${period}::${owner}::${bank}`);
+  }
+
+  public toggleBankExpanded(period: string, owner: string, bank: string): void {
+    const key = `${period}::${owner}::${bank}`;
+    this.expandedBanks.update((set) => {
+      const next = new Set(set);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
   public exchangeRatePairs = computed(() => {
     const currencies = this.service.visibleCurrencies();
     const pairs: Array<{ key: string; from: string; to: string; name: string; pairLabel: string; rate: number }> = [];

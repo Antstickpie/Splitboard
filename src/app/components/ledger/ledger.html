@@ -156,50 +156,82 @@
               </div>
             </div>
 
-            <!-- Statements List for this Owner (Collapsible) -->
-            <div *ngIf="isOwnerExpanded(pg.period, og.owner)" class="animate-fade-in" style="display: flex; flex-direction: column; gap: 0.35rem; padding-left: 0.4rem;">
-              <div
-                *ngFor="let b of og.batches"
-                style="display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; flex-wrap: wrap; gap: 0.5rem;">
-                <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-                  <span style="font-size: 1.1rem;">📄</span>
-                  <div>
-                    <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                      <strong style="font-size: 0.84rem; color: var(--text-main);">{{ b.fileName }}</strong>
-                      <span class="badge badge-neutral" style="font-size: 0.68rem;" *ngIf="b.bank">{{ b.bank }}</span>
-                      <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reviewCount > 0">
-                        🔍 {{ b.reviewCount }} in review
-                      </span>
-                      <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reimbursableCount > 0">
-                        ⏳ {{ b.reimbursableCount }} reimbursable
-                      </span>
-                    </div>
-                    <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem;">
-                      {{ b.count }} transactions • Span: {{ b.minDate }} → {{ b.maxDate }} • Total: <strong style="color: var(--text-main);">{{ service.formatCurrency(b.totalAmount) }}</strong>
-                    </div>
+            <!-- Statements grouped by Bank under this Owner (Collapsible) -->
+            <div *ngIf="isOwnerExpanded(pg.period, og.owner)" class="animate-fade-in" style="display: flex; flex-direction: column; gap: 0.4rem; padding-left: 0.4rem;">
+              <div *ngFor="let bg of og.bankGroups" style="display: flex; flex-direction: column; gap: 0.3rem;">
+                <!-- Bank Subheader (Collapsible) -->
+                <div
+                  (click)="toggleBankExpanded(pg.period, og.owner, bg.bank)"
+                  style="display: flex; justify-content: space-between; align-items: center; padding: 0.22rem 0.5rem; border-radius: 5px; cursor: pointer; user-select: none; background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.045); transition: background 0.15s ease;">
+                  <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                    <span style="font-size: 0.64rem; color: var(--text-muted); display: inline-block; transition: transform 0.2s ease;" [style.transform]="isBankExpanded(pg.period, og.owner, bg.bank) ? 'rotate(0deg)' : 'rotate(-90deg)'">
+                      ▼
+                    </span>
+                    <span class="badge badge-neutral" style="font-size: 0.72rem; font-weight: 700; padding: 0.12rem 0.45rem;">
+                      🏦 {{ bg.bank }}
+                    </span>
+                    <span style="font-size: 0.7rem; color: var(--text-muted);">
+                      {{ bg.batches.length }} statement{{ bg.batches.length > 1 ? 's' : '' }} • {{ bg.count }} transactions<ng-container *ngIf="bg.latestDate"> • Last: {{ service.formatDate(bg.latestDate) }}</ng-container>
+                    </span>
+                    <span class="badge badge-warning" style="font-size: 0.64rem; font-weight: 600;" *ngIf="bg.reviewCount > 0">
+                      🔍 {{ bg.reviewCount }} in review
+                    </span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.45rem;">
+                    <span class="font-mono" style="font-size: 0.72rem; font-weight: 600; color: var(--text-muted);">
+                      Total: {{ service.formatCurrency(bg.totalAmount) }}
+                    </span>
+                    <span style="font-size: 0.64rem; color: var(--text-muted);">
+                      {{ isBankExpanded(pg.period, og.owner, bg.bank) ? '▲' : '▶' }}
+                    </span>
                   </div>
                 </div>
 
-                <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                  <button
-                    class="btn btn-secondary btn-xs"
-                    (click)="editStatementBatch(b.fileName)"
-                    style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); background: rgba(56, 189, 248, 0.08);"
-                    title="Edit categories, splits, and restore deleted transactions">
-                    ✏️ Edit
-                  </button>
-                  <button
-                    class="btn btn-secondary btn-xs"
-                    (click)="openBatchModal(b)"
-                    style="font-size: 0.74rem; padding: 0.22rem 0.6rem;">
-                    👁️ View Transactions
-                  </button>
-                  <button
-                    class="btn btn-secondary btn-xs"
-                    (click)="service.undoImportBatch(b.fileName)"
-                    style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08);">
-                    🗑️ Delete
-                  </button>
+                <!-- Statements List for this Bank -->
+                <div *ngIf="isBankExpanded(pg.period, og.owner, bg.bank)" class="animate-fade-in" style="display: flex; flex-direction: column; gap: 0.35rem; padding-left: 0.5rem;">
+                  <div
+                    *ngFor="let b of bg.batches"
+                    style="display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                      <span style="font-size: 1.1rem;">📄</span>
+                      <div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                          <strong style="font-size: 0.84rem; color: var(--text-main);">{{ b.fileName }}</strong>
+                          <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reviewCount > 0">
+                            🔍 {{ b.reviewCount }} in review
+                          </span>
+                          <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reimbursableCount > 0">
+                            ⏳ {{ b.reimbursableCount }} reimbursable
+                          </span>
+                        </div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem;">
+                          {{ b.count }} transactions • Span: {{ b.minDate }} → {{ b.maxDate }} • Total: <strong style="color: var(--text-main);">{{ service.formatCurrency(b.totalAmount) }}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        (click)="editStatementBatch(b.fileName)"
+                        style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); background: rgba(56, 189, 248, 0.08);"
+                        title="Edit categories, splits, and restore deleted transactions">
+                        ✏️ Edit
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        (click)="openBatchModal(b)"
+                        style="font-size: 0.74rem; padding: 0.22rem 0.6rem;">
+                        👁️ View Transactions
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        (click)="service.undoImportBatch(b.fileName)"
+                        style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08);">
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1518,50 +1550,82 @@
               </div>
             </div>
 
-            <!-- Statements List for this Owner (Collapsible) -->
-            <div *ngIf="isOwnerExpanded(pg.period, og.owner)" class="animate-fade-in" style="display: flex; flex-direction: column; gap: 0.35rem; padding-left: 0.4rem;">
-              <div
-                *ngFor="let b of og.batches"
-                style="display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; flex-wrap: wrap; gap: 0.5rem;">
-                <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-                  <span style="font-size: 1.1rem;">📄</span>
-                  <div>
-                    <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                      <strong style="font-size: 0.84rem; color: var(--text-main);">{{ b.fileName }}</strong>
-                      <span class="badge badge-neutral" style="font-size: 0.68rem;" *ngIf="b.bank">{{ b.bank }}</span>
-                      <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reviewCount > 0">
-                        🔍 {{ b.reviewCount }} in review
-                      </span>
-                      <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reimbursableCount > 0">
-                        ⏳ {{ b.reimbursableCount }} reimbursable
-                      </span>
-                    </div>
-                    <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem;">
-                      {{ b.count }} transactions • Span: {{ b.minDate }} → {{ b.maxDate }} • Total: <strong style="color: var(--text-main);">{{ service.formatCurrency(b.totalAmount) }}</strong>
-                    </div>
+            <!-- Statements grouped by Bank under this Owner (Collapsible) -->
+            <div *ngIf="isOwnerExpanded(pg.period, og.owner)" class="animate-fade-in" style="display: flex; flex-direction: column; gap: 0.4rem; padding-left: 0.4rem;">
+              <div *ngFor="let bg of og.bankGroups" style="display: flex; flex-direction: column; gap: 0.3rem;">
+                <!-- Bank Subheader (Collapsible) -->
+                <div
+                  (click)="toggleBankExpanded(pg.period, og.owner, bg.bank)"
+                  style="display: flex; justify-content: space-between; align-items: center; padding: 0.22rem 0.5rem; border-radius: 5px; cursor: pointer; user-select: none; background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.045); transition: background 0.15s ease;">
+                  <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                    <span style="font-size: 0.64rem; color: var(--text-muted); display: inline-block; transition: transform 0.2s ease;" [style.transform]="isBankExpanded(pg.period, og.owner, bg.bank) ? 'rotate(0deg)' : 'rotate(-90deg)'">
+                      ▼
+                    </span>
+                    <span class="badge badge-neutral" style="font-size: 0.72rem; font-weight: 700; padding: 0.12rem 0.45rem;">
+                      🏦 {{ bg.bank }}
+                    </span>
+                    <span style="font-size: 0.7rem; color: var(--text-muted);">
+                      {{ bg.batches.length }} statement{{ bg.batches.length > 1 ? 's' : '' }} • {{ bg.count }} transactions<ng-container *ngIf="bg.latestDate"> • Last: {{ service.formatDate(bg.latestDate) }}</ng-container>
+                    </span>
+                    <span class="badge badge-warning" style="font-size: 0.64rem; font-weight: 600;" *ngIf="bg.reviewCount > 0">
+                      🔍 {{ bg.reviewCount }} in review
+                    </span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.45rem;">
+                    <span class="font-mono" style="font-size: 0.72rem; font-weight: 600; color: var(--text-muted);">
+                      Total: {{ service.formatCurrency(bg.totalAmount) }}
+                    </span>
+                    <span style="font-size: 0.64rem; color: var(--text-muted);">
+                      {{ isBankExpanded(pg.period, og.owner, bg.bank) ? '▲' : '▶' }}
+                    </span>
                   </div>
                 </div>
 
-                <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                  <button
-                    class="btn btn-secondary btn-xs"
-                    (click)="editStatementBatch(b.fileName)"
-                    style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); background: rgba(56, 189, 248, 0.08);"
-                    title="Edit categories, splits, and restore deleted transactions">
-                    ✏️ Edit
-                  </button>
-                  <button
-                    class="btn btn-secondary btn-xs"
-                    (click)="openBatchModal(b)"
-                    style="font-size: 0.74rem; padding: 0.22rem 0.6rem;">
-                    👁️ View Transactions
-                  </button>
-                  <button
-                    class="btn btn-secondary btn-xs"
-                    (click)="service.undoImportBatch(b.fileName)"
-                    style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08);">
-                    🗑️ Delete
-                  </button>
+                <!-- Statements List for this Bank -->
+                <div *ngIf="isBankExpanded(pg.period, og.owner, bg.bank)" class="animate-fade-in" style="display: flex; flex-direction: column; gap: 0.35rem; padding-left: 0.5rem;">
+                  <div
+                    *ngFor="let b of bg.batches"
+                    style="display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                      <span style="font-size: 1.1rem;">📄</span>
+                      <div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                          <strong style="font-size: 0.84rem; color: var(--text-main);">{{ b.fileName }}</strong>
+                          <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reviewCount > 0">
+                            🔍 {{ b.reviewCount }} in review
+                          </span>
+                          <span class="badge badge-warning" style="font-size: 0.68rem; font-weight: 600;" *ngIf="b.reimbursableCount > 0">
+                            ⏳ {{ b.reimbursableCount }} reimbursable
+                          </span>
+                        </div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem;">
+                          {{ b.count }} transactions • Span: {{ b.minDate }} → {{ b.maxDate }} • Total: <strong style="color: var(--text-main);">{{ service.formatCurrency(b.totalAmount) }}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        (click)="editStatementBatch(b.fileName)"
+                        style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); background: rgba(56, 189, 248, 0.08);"
+                        title="Edit categories, splits, and restore deleted transactions">
+                        ✏️ Edit
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        (click)="openBatchModal(b)"
+                        style="font-size: 0.74rem; padding: 0.22rem 0.6rem;">
+                        👁️ View Transactions
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        (click)="service.undoImportBatch(b.fileName)"
+                        style="font-size: 0.74rem; padding: 0.22rem 0.6rem; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08);">
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
