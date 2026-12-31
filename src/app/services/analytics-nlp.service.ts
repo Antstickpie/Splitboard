@@ -268,6 +268,11 @@ export class AnalyticsNlpService {
     range: DateRange
   ): Transaction[] {
     return transactions.filter((t) => {
+      // 0. Exclude internal cash transfers and opening savings balances from spending/income analytics
+      if (t.isCashTransfer || t.type === 'TRANSFER') return false;
+      const tDescLower = (t.description || '').toLowerCase();
+      if (tDescLower.includes('savings from everydollar') || tDescLower.includes('saving from everydollar')) return false;
+
       // 1. Date range (normalize to YYYY-MM-DD)
       const tDate = (t.date || '').slice(0, 10);
       if (tDate < range.start || tDate > range.end) return false;

@@ -197,6 +197,11 @@ export class BudgetDashboardComponent {
     });
   }
 
+  private isOpeningSavings(tx: Transaction): boolean {
+    const desc = (tx.description || '').toLowerCase();
+    return desc.includes('savings from everydollar') || desc.includes('saving from everydollar');
+  }
+
   private isExpenseCategoryIncome(tx: Transaction): boolean {
     if (tx.type !== 'INCOME') return false;
     const cat = (tx.categoryItem || '').trim();
@@ -218,7 +223,7 @@ export class BudgetDashboardComponent {
 
     if (groupId === 'grp-income') {
       baseTxs = monthTxs.filter((tx) => {
-        if (tx.type !== 'INCOME' || this.isExpenseCategoryIncome(tx)) return false;
+        if (tx.type !== 'INCOME' || this.isExpenseCategoryIncome(tx) || this.isOpeningSavings(tx)) return false;
         const cat = (tx.categoryItem || '').trim().toLowerCase();
         const desc = (tx.description || '').trim().toLowerCase();
         const target = itemName.trim().toLowerCase();
@@ -539,7 +544,7 @@ export class BudgetDashboardComponent {
     let incomeTotal = 0;
     let incomeReviewCount = 0;
     txsInMonth.forEach((tx) => {
-      if (tx.isCashTransfer || tx.type === 'TRANSFER') return;
+      if (tx.isCashTransfer || tx.type === 'TRANSFER' || this.isOpeningSavings(tx)) return;
       if (tx.type === 'INCOME' && !this.isExpenseCategoryIncome(tx)) {
         const amt = Number(tx.amount) || 0;
         if (amt > 0) {
@@ -730,7 +735,7 @@ export class BudgetDashboardComponent {
     this.service.transactions().filter((tx) => this.service.isTransactionInMonth(tx, month)).forEach((tx) => {
       const amt = Number(tx.amount) || 0;
       if (amt <= 0) return;
-      if (tx.isCashTransfer || tx.type === 'TRANSFER') return;
+      if (tx.isCashTransfer || tx.type === 'TRANSFER' || this.isOpeningSavings(tx)) return;
 
       if (tx.type === 'INCOME') {
         if (this.isExpenseCategoryIncome(tx)) {
@@ -816,8 +821,42 @@ export class BudgetDashboardComponent {
     const isSavingsCategory = (tx: Transaction) => {
       const grp = tx.categoryGroup?.toLowerCase() || '';
       const item = tx.categoryItem?.toLowerCase() || '';
-      const desc = tx.description?.toLowerCase() || '';
-      return grp.includes('saving') || item.includes('saving') || desc.includes('saving from everydollar');
+      return grp.includes('saving') || item.includes('saving') || this.isOpeningSavings(tx);
+    };
+
+    const addOpeningSavingsToPrior = (tx: Transaction, amt: number) => {
+      if (tx.splitType === 'SELF') {
+        if (tx.paidBy === p1) p1PriorSavings += amt;
+        else if (tx.paidBy === p2) p2PriorSavings += amt;
+        else {
+          p1PriorSavings += amt / 2;
+          p2PriorSavings += amt / 2;
+        }
+      } else if (tx.splitType === 'OTHER') {
+        if (tx.paidBy === p1) p2PriorSavings += amt;
+        else if (tx.paidBy === p2) p1PriorSavings += amt;
+        else {
+          p1PriorSavings += amt / 2;
+          p2PriorSavings += amt / 2;
+        }
+      } else if (tx.splitMode === 'EXACT' && tx.customSplitAmounts) {
+        p1PriorSavings += Number(tx.customSplitAmounts[p1]) || 0;
+        p2PriorSavings += Number(tx.customSplitAmounts[p2]) || 0;
+      } else {
+        const pct = tx.splitPercentage != null ? tx.splitPercentage : 50;
+        if (tx.paidBy === p1) {
+          const p1s = parseFloat(((amt * pct) / 100).toFixed(2));
+          p1PriorSavings += p1s;
+          p2PriorSavings += parseFloat((amt - p1s).toFixed(2));
+        } else if (tx.paidBy === p2) {
+          const p2s = parseFloat(((amt * pct) / 100).toFixed(2));
+          p2PriorSavings += p2s;
+          p1PriorSavings += parseFloat((amt - p2s).toFixed(2));
+        } else {
+          p1PriorSavings += amt / 2;
+          p2PriorSavings += amt / 2;
+        }
+      }
     };
 
     // 1. Current Month Actuals
@@ -826,10 +865,18 @@ export class BudgetDashboardComponent {
     let p2IncomeMonth = 0;
     let p1SpentShareMonth = 0;
     let p2SpentShareMonth = 0;
+    let p1PriorSavings = 0;
+    let p2PriorSavings = 0;
 
     monthTxs.forEach((tx) => {
       const amt = Number(tx.amount) || 0;
       if (amt <= 0) return;
+
+      if (this.isOpeningSavings(tx)) {
+        addOpeningSavingsToPrior(tx, amt);
+        return;
+      }
+
       if (tx.isCashTransfer || tx.type === 'TRANSFER') return;
 
       if (!this.service.edIncludeInSplit() && this.service.isEveryDollarTransaction(tx)) {
@@ -941,17 +988,22 @@ export class BudgetDashboardComponent {
     const p2MonthSaved = p2IncomeMonth - p2SpentShareMonth + p2ThisMonthSettlementAdj;
 
     // 2. Cumulative Prior Savings (from all months prior to currentMonth)
-    let p1PriorSavings = 0;
-    let p2PriorSavings = 0;
-
     const priorTxs = allTxs.filter((tx) => {
-      if (!this.service.edIncludeInSplit() && this.service.isEveryDollarTransaction(tx)) return false;
       const m = tx.type === 'INCOME' && tx.incomeMonth ? tx.incomeMonth : (tx.date ? tx.date.slice(0, 7) : '');
-      return Boolean(m && m < currentMonth);
+      if (!m || m >= currentMonth) return false;
+      if (this.isOpeningSavings(tx)) return true;
+      if (!this.service.edIncludeInSplit() && this.service.isEveryDollarTransaction(tx)) return false;
+      return true;
     });
     priorTxs.forEach((tx) => {
       const amt = Number(tx.amount) || 0;
       if (amt <= 0) return;
+
+      if (this.isOpeningSavings(tx)) {
+        addOpeningSavingsToPrior(tx, amt);
+        return;
+      }
+
       if (tx.type === 'TRANSFER') return;
 
       if (!this.service.edIncludeInSplit() && this.service.isEveryDollarTransaction(tx)) {
