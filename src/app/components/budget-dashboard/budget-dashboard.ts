@@ -539,6 +539,7 @@ export class BudgetDashboardComponent {
     let incomeTotal = 0;
     let incomeReviewCount = 0;
     txsInMonth.forEach((tx) => {
+      if (tx.isCashTransfer || tx.type === 'TRANSFER') return;
       if (tx.type === 'INCOME' && !this.isExpenseCategoryIncome(tx)) {
         const amt = Number(tx.amount) || 0;
         if (amt > 0) {
