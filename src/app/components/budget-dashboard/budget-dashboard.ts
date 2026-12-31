@@ -192,6 +192,17 @@ export class BudgetDashboardComponent {
     });
   }
 
+  private isExpenseCategoryIncome(tx: Transaction): boolean {
+    if (tx.type !== 'INCOME') return false;
+    const cat = (tx.categoryItem || '').trim();
+    if (!cat || cat.toLowerCase() === 'uncategorized') return false;
+    const grp = (tx.categoryGroup || '').trim().toLowerCase();
+    if (grp.includes('income')) return false;
+    const matchedGroup = this.service.categoryGroups().find((g) => g.items.some((i) => i.name === cat));
+    if (!matchedGroup) return false;
+    return !matchedGroup.name.toLowerCase().includes('income');
+  }
+
   public getItemTransactions(groupId: string, itemName: string): Transaction[] {
     const month = this.selectedMonth();
     const monthTxs = this.service.transactions().filter(
@@ -202,7 +213,7 @@ export class BudgetDashboardComponent {
 
     if (groupId === 'grp-income') {
       baseTxs = monthTxs.filter((tx) => {
-        if (tx.type !== 'INCOME') return false;
+        if (tx.type !== 'INCOME' || this.isExpenseCategoryIncome(tx)) return false;
         const cat = (tx.categoryItem || '').trim().toLowerCase();
         const desc = (tx.description || '').trim().toLowerCase();
         const target = itemName.trim().toLowerCase();
@@ -221,7 +232,7 @@ export class BudgetDashboardComponent {
       });
     } else {
       baseTxs = monthTxs.filter((tx) => {
-        if (tx.type === 'INCOME') return false;
+        if (tx.type === 'INCOME' && !this.isExpenseCategoryIncome(tx)) return false;
         if (tx.isReimbursable && tx.reimbursementStatus === 'REIMBURSED') return false;
         const cat = (tx.categoryItem || '').trim().toLowerCase();
         return cat === itemName.trim().toLowerCase();
@@ -275,7 +286,7 @@ export class BudgetDashboardComponent {
     const isReimbCategory = itemCategoryName.toLowerCase().includes('reimburse');
 
     this.service.updateTransaction(tx.id, {
-      type: isIncomeGroup ? 'INCOME' : (tx.type === 'INCOME' ? 'EXPENSE' : tx.type),
+      type: isIncomeGroup ? 'INCOME' : tx.type,
       categoryGroup: parentGroupName || tx.categoryGroup,
       categoryItem: itemCategoryName,
       isReimbursable: isReimbCategory ? true : tx.isReimbursable,
@@ -491,36 +502,39 @@ export class BudgetDashboardComponent {
 
     txsInMonth.forEach((tx) => {
       if (tx.isReimbursable && tx.reimbursementStatus === 'REIMBURSED') return;
-      if (tx.type === 'INCOME') return;
       if (tx.isCashTransfer || tx.type === 'TRANSFER') return;
+
+      const isCategoryRefund = this.isExpenseCategoryIncome(tx);
+      if (tx.type === 'INCOME' && !isCategoryRefund) return;
 
       const amt = Number(tx.amount) || 0;
       if (amt <= 0) return;
+      const signedAmt = isCategoryRefund ? -amt : amt;
 
       const cat = (tx.categoryItem || '').trim();
       const isRev = !!tx.isUnderReview;
 
       if (!cat || cat.toLowerCase() === 'uncategorized') {
-        uncategorizedTotal += amt;
+        uncategorizedTotal += signedAmt;
         if (isRev) uncategorizedReviewCount++;
       } else if (knownCategories.has(cat)) {
-        actualsMap[cat] = (actualsMap[cat] || 0) + amt;
+        actualsMap[cat] = (actualsMap[cat] || 0) + signedAmt;
         if (isRev) reviewsMap[cat] = (reviewsMap[cat] || 0) + 1;
       } else {
         if (!otherCategoriesMap[cat]) {
           otherCategoriesMap[cat] = { actual: 0, reviewCount: 0 };
         }
-        otherCategoriesMap[cat].actual += amt;
+        otherCategoriesMap[cat].actual += signedAmt;
         if (isRev) otherCategoriesMap[cat].reviewCount++;
       }
     });
 
-    // Collect income
+    // Collect income (excluding incomes assigned to expense categories as refunds)
     const incomeMap: Record<string, { actual: number; reviewCount: number }> = {};
     let incomeTotal = 0;
     let incomeReviewCount = 0;
     txsInMonth.forEach((tx) => {
-      if (tx.type === 'INCOME') {
+      if (tx.type === 'INCOME' && !this.isExpenseCategoryIncome(tx)) {
         const amt = Number(tx.amount) || 0;
         if (amt > 0) {
           incomeTotal += amt;
@@ -713,7 +727,13 @@ export class BudgetDashboardComponent {
       if (tx.isCashTransfer || tx.type === 'TRANSFER') return;
 
       if (tx.type === 'INCOME') {
-        totalIncomeActual += amt;
+        if (this.isExpenseCategoryIncome(tx)) {
+          if (!isSavingsCategory(tx)) {
+            totalExpenseActual -= amt;
+          }
+        } else {
+          totalIncomeActual += amt;
+        }
       } else if (tx.type === 'EXPENSE') {
         if (tx.isReimbursable && tx.reimbursementStatus === 'REIMBURSED') return;
         if (isSavingsCategory(tx)) return;
@@ -758,13 +778,14 @@ export class BudgetDashboardComponent {
     this.service.transactions().filter((tx) => 
       this.service.isTransactionInMonth(tx, month) && 
       !tx.isCashTransfer && 
-      tx.type === 'EXPENSE' && 
+      (tx.type === 'EXPENSE' || this.isExpenseCategoryIncome(tx)) && 
       !isSavingsCategory(tx) &&
       (this.service.edIncludeInSplit() || !this.service.isEveryDollarTransaction(tx))
     ).forEach((tx) => {
       if (tx.isReimbursable && tx.reimbursementStatus === 'REIMBURSED') return;
-      if (tx.paidBy === p1) p1Spend += Number(tx.amount) || 0;
-      else if (tx.paidBy === p2) p2Spend += Number(tx.amount) || 0;
+      const signedAmt = tx.type === 'INCOME' ? -(Number(tx.amount) || 0) : (Number(tx.amount) || 0);
+      if (tx.paidBy === p1) p1Spend += signedAmt;
+      else if (tx.paidBy === p2) p2Spend += signedAmt;
     });
 
     const total = p1Spend + p2Spend;

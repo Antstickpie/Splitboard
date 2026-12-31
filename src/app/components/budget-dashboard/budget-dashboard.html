@@ -570,8 +570,8 @@
                           style="width: 100%; box-sizing: border-box; font-size: 0.72rem; padding: 0.15rem 0.35rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; color: var(--text-main);"
                           title="Edit note inline" />
                       </td>
-                      <td style="padding: 0.3rem 0.4rem; text-align: right; font-family: monospace; font-weight: 600; color: var(--text-main); white-space: nowrap;">
-                        {{ service.formatCurrency(tx.amount) }}
+                      <td style="padding: 0.3rem 0.4rem; text-align: right; font-family: monospace; font-weight: 600; color: var(--text-main); white-space: nowrap;" [class.text-success]="tx.type === 'INCOME'">
+                        {{ tx.type === 'INCOME' ? '+' : '' }}{{ service.formatCurrency(tx.amount) }}
                       </td>
                     </tr>
                   </tbody>
