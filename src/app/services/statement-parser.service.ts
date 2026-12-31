@@ -374,7 +374,7 @@ export class StatementParserService {
       } else if (amount < 0) {
         isCharge = true;
       } else {
-        isCharge = true;
+        isCharge = false;
       }
 
       const isIncomeOrPayment = !isCharge;
@@ -756,8 +756,10 @@ export class StatementParserService {
         isCharge = false;
       } else if (invertSigns) {
         isCharge = true;
-      } else {
+      } else if (amount < 0) {
         isCharge = true;
+      } else {
+        isCharge = false;
       }
 
       const isIncomeOrPayment = !isCharge;
