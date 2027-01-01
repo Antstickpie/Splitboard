@@ -405,7 +405,12 @@ export class StatementParserService {
 
       const sig = this.service.getTransactionSignature(tx);
 
-      if (this.service.isTransactionExcluded(fullRowText, effectiveBank) || this.service.isSignatureExcluded(sig, tx)) {
+      const rawState = mapping.stateIdx !== undefined && mapping.stateIdx >= 0 ? (row[mapping.stateIdx] || '').trim() : '';
+      const isNonCompletedState = Boolean(
+        rawState && /^(reverted|declined|failed|cancel+ed|void|rejected|abgelehnt|storniert)$/i.test(rawState)
+      );
+
+      if (isNonCompletedState || this.service.isTransactionExcluded(fullRowText, effectiveBank) || this.service.isSignatureExcluded(sig, tx)) {
         excluded.push(tx);
         continue;
       }
@@ -902,6 +907,7 @@ export class StatementParserService {
     creditIdx?: number;
     currencyIdx?: number;
     sollHabenIdx?: number;
+    stateIdx?: number;
     hasHeader: boolean;
     headerRowIndex?: number;
   } {
@@ -948,6 +954,7 @@ export class StatementParserService {
     let debitIdx: number | undefined = undefined;
     let creditIdx: number | undefined = undefined;
     let sollHabenIdx: number | undefined = undefined;
+    let stateIdx: number | undefined = undefined;
     let currencyIdx: number | undefined = genericCurrencyIdx >= 0 ? genericCurrencyIdx : undefined;
 
     if (bankConfig) {
@@ -1017,6 +1024,11 @@ export class StatementParserService {
       sollHabenIdx = shIdx;
     }
 
+    const stIdx = header.findIndex((h) => h === 'state' || h === 'status' || h.includes('transaction status') || h.includes('txn status'));
+    if (stIdx >= 0) {
+      stateIdx = stIdx;
+    }
+
     if (dateIdx === -1) dateIdx = 0;
     if (descIdx === -1) descIdx = Math.min(1, header.length - 1);
     if (amountIdx === -1 && debitIdx === undefined && creditIdx === undefined) amountIdx = header.length - 1;
@@ -1029,6 +1041,7 @@ export class StatementParserService {
       debitIdx,
       creditIdx,
       sollHabenIdx,
+      stateIdx,
       currencyIdx,
       hasHeader: true,
       headerRowIndex: headerRowIdx
