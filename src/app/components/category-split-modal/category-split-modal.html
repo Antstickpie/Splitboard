@@ -55,9 +55,21 @@
         </thead>
         <tbody>
           <tr *ngFor="let line of splitLines(); let idx = index; trackBy: trackLine" class="split-row">
-            <!-- Line Index -->
-            <td style="text-align: center;">
-              <span class="line-badge">#{{ idx + 1 }}</span>
+            <!-- Line Index & Type Toggle -->
+            <td style="text-align: center; vertical-align: middle;">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 0.2rem;">
+                <span class="line-badge">#{{ idx + 1 }}</span>
+                <button
+                  type="button"
+                  (click)="toggleLineType(idx)"
+                  style="font-size: 0.6rem; font-weight: 700; padding: 0.08rem 0.28rem; border-radius: 4px; cursor: pointer; line-height: 1.2;"
+                  [style.background]="(line.type || originalTx()?.type) === 'INCOME' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.12)'"
+                  [style.color]="(line.type || originalTx()?.type) === 'INCOME' ? '#34d399' : '#f87171'"
+                  [style.border]="(line.type || originalTx()?.type) === 'INCOME' ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(239, 68, 68, 0.3)'"
+                  title="Click to toggle between Income (+) and Expense (-)">
+                  {{ (line.type || originalTx()?.type) === 'INCOME' ? '+INC' : '−EXP' }}
+                </button>
+              </div>
             </td>
 
             <!-- Category Picker -->

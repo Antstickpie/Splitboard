@@ -18,6 +18,7 @@ import { CategorySelectComponent } from '../category-select/category-select';
 export interface CategorySplitLine {
   id: string;
   amount: number;
+  type?: 'INCOME' | 'EXPENSE';
   categoryItem: string;
   categoryGroup: string;
   description: string;
@@ -54,7 +55,12 @@ export class CategorySplitModalComponent implements OnChanges {
 
   public allocatedAmount = computed(() => {
     const lines = this.splitLines();
-    const sum = lines.reduce((acc, l) => acc + (Number(l.amount) || 0), 0);
+    const origType = this.originalTx()?.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
+    const sum = lines.reduce((acc, l) => {
+      const amt = Number(l.amount) || 0;
+      const lineType = l.type || origType;
+      return acc + (lineType === origType ? amt : -amt);
+    }, 0);
     return parseFloat(sum.toFixed(2));
   });
 
@@ -100,9 +106,11 @@ export class CategorySplitModalComponent implements OnChanges {
       const origAmt = tx.splitOriginalAmount ?? parseFloat(sum.toFixed(2));
       this.totalAmount.set(origAmt);
 
+      const origType = tx.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
       const lines: CategorySplitLine[] = sorted.map((s) => ({
         id: s.id,
         amount: Number(s.amount) || 0,
+        type: s.type === 'INCOME' ? 'INCOME' : (s.type === 'EXPENSE' ? 'EXPENSE' : origType),
         categoryItem: s.categoryItem || '',
         categoryGroup: s.categoryGroup || '',
         description: s.description || tx.description || '',
@@ -120,6 +128,7 @@ export class CategorySplitModalComponent implements OnChanges {
         lines.push({
           id: 'split-part-' + Date.now() + '-1',
           amount: parseFloat((origAmt - half).toFixed(2)),
+          type: origType,
           categoryItem: '',
           categoryGroup: '',
           description: tx.description || '',
@@ -141,10 +150,12 @@ export class CategorySplitModalComponent implements OnChanges {
       const half = parseFloat((amt / 2).toFixed(2));
       const otherHalf = parseFloat((amt - half).toFixed(2));
 
+      const origType = tx.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
       const lines: CategorySplitLine[] = [
         {
           id: tx.id,
           amount: half,
+          type: origType,
           categoryItem: tx.categoryItem || '',
           categoryGroup: tx.categoryGroup || '',
           description: tx.description || '',
@@ -157,6 +168,7 @@ export class CategorySplitModalComponent implements OnChanges {
         {
           id: 'split-part-' + Date.now() + '-1',
           amount: otherHalf,
+          type: origType,
           categoryItem: '',
           categoryGroup: '',
           description: tx.description || '',
@@ -177,9 +189,11 @@ export class CategorySplitModalComponent implements OnChanges {
     const orig = this.originalTx();
     const current = this.splitLines();
 
+    const origType = orig?.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
     const newLine: CategorySplitLine = {
       id: 'split-part-' + Date.now() + '-' + current.length,
       amount: rem,
+      type: origType,
       categoryItem: '',
       categoryGroup: '',
       description: orig?.description || '',
@@ -191,6 +205,17 @@ export class CategorySplitModalComponent implements OnChanges {
     };
 
     this.splitLines.update((lines) => [...lines, newLine]);
+  }
+
+  public toggleLineType(idx: number): void {
+    const origType = this.originalTx()?.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
+    this.splitLines.update((lines) =>
+      lines.map((l, i) => {
+        if (i !== idx) return l;
+        const curr = l.type || origType;
+        return { ...l, type: curr === 'INCOME' ? 'EXPENSE' : 'INCOME' };
+      })
+    );
   }
 
   public removeLine(index: number): void {
@@ -310,6 +335,7 @@ export class CategorySplitModalComponent implements OnChanges {
         ...orig,
         id: line.id || ('split-part-' + Date.now() + '-' + idx),
         amount: Number(line.amount),
+        type: line.type || (orig.type === 'INCOME' ? 'INCOME' : 'EXPENSE'),
         categoryItem: line.categoryItem || 'Uncategorized',
         categoryGroup: line.categoryGroup || '',
         description: (line.description && line.description.trim()) ? line.description.trim() : (orig.description || 'Split Transaction'),
